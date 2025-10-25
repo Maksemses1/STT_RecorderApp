@@ -12,29 +12,28 @@ from pathlib import Path
 import configparser
 from pynput import keyboard
 import assemblyai as aai
-import random  # --- НОВОЕ: Добавлен импорт ---
+import random
 
-# --- Параметры аудио (без изменений) ---
+# --- Параметры аудио ---
 SAMPLE_RATE = 16000
 CHANNELS = 1
 FORMAT = pyaudio.paInt16
 SAMPLE_SIZE_BYTES = 2
 CHUNK = 4096
 
-# --- Задержка для защиты от "дребезга" (без изменений) ---
+# --- Задержка для защиты от "дребезга"---
 DEBOUNCE_DELAY_SECONDS = 0.3
 
-# --- Настройки сервера бота (без изменений) ---
+# --- Настройки сервера бота https://github.com/Maksemses1/TTS-java-discord-bot ---
 BOT_SERVER_HOST = "BOT_SERVER_HOST"
 BOT_SERVER_PORT = 45678
 BOT_SERVER_ENDPOINT = "/transcribe"
 BOT_SERVER_URL = f"{BOT_SERVER_HOST}:{BOT_SERVER_PORT}{BOT_SERVER_ENDPOINT}"
 
-# --- Настройки AssemblyAI (без изменений) ---
 ASSEMBLYAI_BASE_URL = "https://api.eu.assemblyai.com"
 LANGUAGE = "ru"
 
-# --- Путь к файлу конфигурации (без изменений) ---
+# --- Путь к файлу конфигурации ---
 CONFIG_FILE = Path.home() / ".assemblyai_nickname_config.ini"
 CONFIG_SECTION = "UserSettings"
 
@@ -45,19 +44,16 @@ class VoiceRecorderApp:
         self.root = root
         self.nickname = nickname
 
-        # --- ИЗМЕНЕНО: Новый, длинный список ключей ---
         self.api_keys = [
             "Key1",
             "key2..."
         ]
 
-        # --- ИЗМЕНЕНО: Стартовый индекс теперь случайный ---
         self.current_key_index = random.randint(0, len(self.api_keys) - 1)
         print(f"Программа запущена. Стартовый индекс ключа: {self.current_key_index}")
 
         self.key_lock = threading.Lock()
 
-        # --- (Остальная часть __init__ без изменений) ---
         self.is_recording = False
         self.is_setting_key = False
         self.hotkey = keyboard.Key.space
@@ -91,13 +87,10 @@ class VoiceRecorderApp:
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
     def get_next_api_key(self):
-        """Потокобезопасно получает следующий ключ API из списка."""
         with self.key_lock:
-            # Сначала получаем текущий (случайный при первом вызове)
             key_to_use = self.api_keys[self.current_key_index]
             current_index_for_log = self.current_key_index
 
-            # Затем увеличиваем индекс для *следующего* вызова
             self.current_key_index = (self.current_key_index + 1) % len(self.api_keys)
 
             print(f"Используется ключ API #{current_index_for_log + 1} (Индекс: {current_index_for_log})")
@@ -305,7 +298,6 @@ class VoiceRecorderApp:
             )
             processing_thread.start()
 
-    # --- (finish_recording_and_transcribe - изменена логика получения ключа) ---
     def finish_recording_and_transcribe(self):
         temp_wav_path = None
         final_text = ""
@@ -334,7 +326,6 @@ class VoiceRecorderApp:
                 wf.writeframes(b''.join(frames))
                 wf.close()
 
-            # --- ИЗМЕНЕНО: Получаем ключ и его номер ---
             try:
                 current_api_key, current_key_num_for_status = self.get_next_api_key()
                 aai.settings.api_key = current_api_key
@@ -342,7 +333,6 @@ class VoiceRecorderApp:
                                       f"Распознавание (Ключ #{current_key_num_for_status})...")
             except Exception as e:
                 raise Exception(f"Ошибка получения ключа: {e}")
-            # --- КОНЕЦ ИЗМЕНЕНИЯ ---
 
             config = aai.TranscriptionConfig(
                 language_code="ru",
@@ -460,8 +450,6 @@ class VoiceRecorderApp:
         messagebox.showinfo("Успех", "Никнейм успешно обновлен.", parent=self.root)
         self.save_config(self.nickname)
 
-
-# --- (load_config, get_user_input, main - без изменений) ---
 def load_config():
     if not CONFIG_FILE.exists():
         return None
@@ -489,7 +477,6 @@ def get_user_input(temp_root):
 
 
 def main():
-    """Главная функция запуска."""
     nickname = load_config()
 
     temp_root = tk.Tk()
